@@ -770,7 +770,8 @@ const builder = new addon.addonBuilder({
     version: ADDON_VERSION,
     name: 'LACartoons',
     description: 'Caricaturas y series animadas clasicas en Espanol Latino - lacartoons.com',
-    logo: `https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/refs/heads/main/logo.png`,
+    logo: 'https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/refs/heads/main/logo.png',
+    background: 'https://lacartoons.com//assets/parallax-c5f7570b2b5dd357800b8156ca92251b2e0ddf87c5e35b0898aec132eae70762.jpg',
     types: ['series'],
     catalogs: [{
         type: 'series',
