@@ -3,16 +3,54 @@
 const { extractYouTubeStreams } = require('./utils.js');
 
 /**
+ * Errores transitorios tipicos de ok.ru / yt-dlp que merece la pena reintentar
+ * antes de caer al fallback de Playwright.
+ */
+function isTransientYtDlpError(err) {
+    const message = String(err && err.message ? err.message : err || '');
+    return /RemoteDisconnected|Remote end closed connection|Connection aborted|ECONNRESET|ETIMEDOUT|ECONNABORTED|EAI_AGAIN|ENOTFOUND|socket hang up|timed out|timeout|temporar|HTTP 5\d\d|502|503|504/i.test(message);
+}
+
+/**
  * Crea el extractor de streams de ok.ru a partir de las dependencias del addon.
  *
  * Se separa en una fabrica para poder probar la logica sin levantar el servidor
  * ni invocar yt-dlp realmente.
  */
-function createOkRuExtractor({ ytdlp, proxyUrl, headers = {} }) {
+function createOkRuExtractor({
+    ytdlp,
+    proxyUrl,
+    headers = {},
+    retries = 1,
+    retryDelayMs = 1000,
+    sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
+    logger = console,
+}) {
     const okHeaders = { ...headers };
 
     return async function extractOkRuStreams(iframeSrc) {
-        const info = await ytdlp.getFormatsAsync(iframeSrc);
+        let info = null;
+        let lastError = null;
+        for (let attempt = 0; attempt <= retries; attempt++) {
+            try {
+                const result = await ytdlp.getFormatsAsync(iframeSrc);
+                if (result && Array.isArray(result.formats) && result.formats.length > 0) {
+                    info = result;
+                    break;
+                }
+                lastError = new Error('yt-dlp no devolvio formatos para el video');
+            } catch (err) {
+                lastError = err;
+                if (!isTransientYtDlpError(err)) throw err;
+            }
+
+            if (attempt < retries) {
+                logger.warn(`[YT-DLP WARN] Fallo transitorio de ok.ru (${lastError.message}); reintentando (${attempt + 2}/${retries + 1})...`);
+                await sleep(retryDelayMs * (attempt + 1));
+            }
+        }
+
+        if (!info) throw lastError || new Error('yt-dlp no devolvio formatos para el video');
         const formats = info.formats || [];
         const withOkHeaders = f => ({ ...(f.http_headers || {}), ...okHeaders });
         const seen = new Set();
@@ -72,8 +110,12 @@ function createOkRuExtractor({ ytdlp, proxyUrl, headers = {} }) {
                 };
             });
 
+        if (!native.length && !youtube.length && !proxied.length) {
+            logger.warn('[YT-DLP WARN] Sin streams HLS/YouTube utilizables para', iframeSrc);
+        }
+
         return native.concat(youtube, proxied);
     };
 }
 
-module.exports = { createOkRuExtractor };
+module.exports = { createOkRuExtractor, isTransientYtDlpError };

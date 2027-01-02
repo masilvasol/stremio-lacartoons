@@ -2,7 +2,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { createOkRuExtractor } = require('../okru.js');
+const { createOkRuExtractor, isTransientYtDlpError } = require('../okru.js');
 
 describe('createOkRuExtractor', () => {
     const okHeaders = {
@@ -22,6 +22,7 @@ describe('createOkRuExtractor', () => {
                 return `https://proxy.test/p/${kind}?u=${encodeURIComponent(url)}`;
             },
             headers: okHeaders,
+            logger: { warn: () => {} },
         });
         return { extract, proxyCalls };
     }
@@ -92,5 +93,121 @@ describe('createOkRuExtractor', () => {
         assert.equal(yt.behaviorHints.bingeGroup, 'lacartoons-yt');
         assert.match(yt.title, /Coraje/);
         assert.equal(streams.length, 3); // 1 nativo + 1 YouTube + 1 proxado
+    });
+
+    test('reintenta ante un fallo transitorio de ok.ru y luego resuelve', async () => {
+        let calls = 0;
+        const sleeps = [];
+        const warnings = [];
+        const extract = createOkRuExtractor({
+            ytdlp: {
+                getFormatsAsync: async () => {
+                    calls++;
+                    if (calls === 1) {
+                        throw new Error('RemoteDisconnected: Remote end closed connection without response');
+                    }
+                    return {
+                        title: 'Spider-Man',
+                        formats: [
+                            { protocol: 'm3u8_native', url: 'https://ok.ru/v720.m3u8', height: 720 },
+                        ],
+                    };
+                },
+            },
+            proxyUrl: (url, kind) => `https://proxy.test/p/${kind}?u=${encodeURIComponent(url)}`,
+            headers: okHeaders,
+            retryDelayMs: 500,
+            sleep: async ms => { sleeps.push(ms); },
+            logger: { warn: (...args) => warnings.push(args.join(' ')) },
+        });
+
+        const streams = await extract('https://ok.ru/videoembed/3432414513737');
+
+        assert.equal(calls, 2);
+        assert.deepEqual(sleeps, [500]);
+        assert.equal(warnings.length, 1);
+        assert.match(warnings[0], /Fallo transitorio de ok\.ru/);
+        assert.equal(streams.filter(s => s.name === 'LACartoons').length, 1);
+        assert.equal(streams.filter(s => s.name === 'LACartoons (proxy)').length, 1);
+    });
+
+    test('reintenta si la primera respuesta viene sin formatos', async () => {
+        let calls = 0;
+        const extract = createOkRuExtractor({
+            ytdlp: {
+                getFormatsAsync: async () => {
+                    calls++;
+                    if (calls === 1) return { title: 'vacio', formats: [] };
+                    return {
+                        title: 'Coraje',
+                        formats: [
+                            { protocol: 'm3u8_native', url: 'https://ok.ru/v480.m3u8', height: 480 },
+                        ],
+                    };
+                },
+            },
+            proxyUrl: (url, kind) => `https://proxy.test/p/${kind}`,
+            headers: okHeaders,
+            sleep: async () => {},
+            logger: { warn: () => {} },
+        });
+
+        const streams = await extract('https://ok.ru/videoembed/123');
+        assert.equal(calls, 2);
+        assert.equal(streams.length, 2);
+    });
+
+    test('no reintenta errores no transitorios y relanza el error original', async () => {
+        let calls = 0;
+        const sleeps = [];
+        const extract = createOkRuExtractor({
+            ytdlp: {
+                getFormatsAsync: async () => {
+                    calls++;
+                    throw new Error('Unsupported URL: https://example.com/video');
+                },
+            },
+            proxyUrl: () => 'https://proxy.test',
+            headers: okHeaders,
+            sleep: async ms => { sleeps.push(ms); },
+            logger: { warn: () => {} },
+        });
+
+        await assert.rejects(
+            () => extract('https://example.com/video'),
+            /Unsupported URL/
+        );
+        assert.equal(calls, 1);
+        assert.deepEqual(sleeps, []);
+    });
+
+    test('si el fallo transitorio persiste, relanza tras agotar los reintentos', async () => {
+        let calls = 0;
+        const sleeps = [];
+        const extract = createOkRuExtractor({
+            ytdlp: {
+                getFormatsAsync: async () => {
+                    calls++;
+                    throw new Error('socket hang up');
+                },
+            },
+            proxyUrl: () => 'https://proxy.test',
+            headers: okHeaders,
+            retries: 2,
+            retryDelayMs: 100,
+            sleep: async ms => { sleeps.push(ms); },
+            logger: { warn: () => {} },
+        });
+
+        await assert.rejects(() => extract('https://ok.ru/videoembed/123'), /socket hang up/);
+        assert.equal(calls, 3);
+        assert.deepEqual(sleeps, [100, 200]);
+    });
+
+    test('isTransientYtDlpError clasifica errores de red y no errores de URL', () => {
+        assert.equal(isTransientYtDlpError(new Error('Remote end closed connection without response')), true);
+        assert.equal(isTransientYtDlpError('ECONNRESET'), true);
+        assert.equal(isTransientYtDlpError(new Error('HTTP 503 Service Unavailable')), true);
+        assert.equal(isTransientYtDlpError(new Error('Unsupported URL: https://example.com')), false);
     });
 });
