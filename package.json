@@ -5,7 +5,7 @@
   "main": "addon.js",
   "scripts": {
     "start": "node addon.js",
-    "check": "node --check addon.js && node --check rpmvid.js",
+    "check": "node --check addon.js && node --check rpmvid.js && node --check embedorigin.js && node --check cubeembed.js && node --check okru.js && node --check scraper.js",
     "test": "node --test test/*.test.js"
   },
   "keywords": [
@@ -20,8 +20,8 @@
   "type": "commonjs",
   "dependencies": {
     "axios": "^1.20.0",
-    "cheerio": "^1.2.0",
     "express": "^5.2.1",
+    "node-html-parser": "^9.1.0",
     "playwright": "^1.48.0",
     "stremio-addon-sdk": "^1.6.10",
     "ytdlp-nodejs": "^3.4.5"
@@ -39,7 +39,8 @@
       "external-editor": {
         "tmp": "0.2.7"
       }
-    }
+    },
+    "semver": "5.7.3"
   },
   "allowScripts": {
     "ytdlp-nodejs@3.4.5": true

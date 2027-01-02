@@ -10,14 +10,15 @@
 const express = require('express');
 const addon = require('stremio-addon-sdk');
 const axios = require('axios');
-const cheerio = require('cheerio');
+const { parse: parseHTML } = require('node-html-parser');
 const { YtDlp } = require('ytdlp-nodejs');
 const path = require('path');
 const { upstreamAgentFor, b64urlEncode, b64urlDecode, pickSafeHeaders, extractYouTubeStreams } = require('./utils.js');
+const embedorigin = require('./embedorigin.js');
+const cubeembed = require('./cubeembed.js');
+const { createOkRuExtractor } = require('./okru.js');
+const { processCatalogPage: parseCatalogPage, parseSeriesDetail } = require('./scraper.js');
 const { version: ADDON_VERSION } = require('./package.json');
-
-// Módulo nativo para descifrar cubeembed / rpmvid
-const rpmvid = require('./rpmvid.js');
 
 // Cargar mapa de equivalencias IMDb/TMDB -> LACartoons
 const imdbToLacartMap = new Map();
@@ -116,12 +117,6 @@ const OKRU_HEADERS = {
     'User-Agent': UA,
 };
 
-const RPMVID_HEADERS = {
-    Referer: 'https://cubeembed.rpmvid.com/',
-    Origin: 'https://cubeembed.rpmvid.com',
-    'User-Agent': UA,
-};
-
 // Construye una URL del proxy HLS/MP4. `kind` es 'm3u8', 'ts' o 'mp4'.
 // `headers` viaja codificado junto con la URL, para que el proxy pueda
 // reenviar exactamente los headers que el host de origen exige (Referer,
@@ -143,72 +138,48 @@ const NETWORK_ENUM = Object.freeze({
 })
 
 /** Extrae streams HLS de ok.ru via yt-dlp (JSON) y los enruta por el proxy. */
-async function extractOkRuStreams(iframeSrc) {
-    const info = await ytdlp.getFormatsAsync(iframeSrc);
-    const seen = new Set();
+const extractOkRuStreams = createOkRuExtractor({
+    ytdlp,
+    proxyUrl,
+    headers: OKRU_HEADERS,
+});
 
-    const native = (info.formats || [])
-        .filter(f => f.protocol === 'm3u8_native' && f.url && f.height)
-        .sort((a, b) => (b.height || 0) - (a.height || 0))
-        .filter(f => {
-            if (f.height > 720 || seen.has(`${f.height}n`)) return false;
-            seen.add(`${f.height}n`);
-            return true;
-        })
-        .map(f => {
-            for (const header in OKRU_HEADERS) { //añade/sobreescribe headers del objeto sobre los que nos da yt-dlp
-                if (!Object.hasOwn(OKRU_HEADERS, header)) continue;
-                f.http_headers[header] = OKRU_HEADERS[header];
-            }
-            return {
-                name: 'LACartoons',
-                title: `${f.height}p\n${info.title || ""}`,
-                url: f.url,
-                behaviorHints: {
-                    bingeGroup: 'lacartoons-okru-dir',
-                    notWebReady: true,
-                    proxyHeaders: {
-                        "request": f.http_headers
-                    },
-                    videoSize: f.filesize
+/**
+ * Convierte el resultado de un extractor nativo ({url, kind, title, headers})
+ * en un stream directo y otro proxado. El proxy añade CORS y reescribe las
+ * playlists, por lo que es el que mejor funciona en Stremio Web.
+ */
+function buildNativeStreams(streamResult, group) {
+    const title = streamResult.title || 'HD';
+    const kind = streamResult.kind || 'm3u8';
+    const headers = streamResult.headers || {};
+    const proxyKind = kind === 'mp4' ? 'mp4' : 'm3u8';
+    // El flag "r" del proxy normaliza masters HLS (audio español por defecto,
+    // una sola variante de video) y hereda query params en playlists hijas.
+    const throughProxy = proxyKind === 'm3u8';
+
+    return [
+        {
+            name: 'LACartoons',
+            title: title + ' (directo)',
+            url: streamResult.url,
+            behaviorHints: {
+                bingeGroup: `lacartoons-${group}-dir`,
+                notWebReady: true,
+                proxyHeaders: {
+                    request: headers
                 }
             }
-        });
-    (info.formats || []).filter(f => f._type === "url_transparent") //YT embeds
-    .forEach(f => {
-        const ftransf = extractYouTubeStreams(f.url).forEach(stream => stream.title += `\n${info.title || ""}`)
-        native = native.concat(ftransf);
-    });
-
-    seen.clear();
-
-    const proxied = (info.formats || [])
-        .filter(f => f.protocol === 'm3u8_native' && f.url && f.height)
-        .sort((a, b) => (b.height || 0) - (a.height || 0))
-        .filter(f => {
-            if (f.height > 720 || seen.has(f.height)) return false;
-            seen.add(f.height);
-            return true;
-        })
-        .map(f => {
-            for (const header in OKRU_HEADERS) { //añade/sobreescribe headers del objeto sobre los que nos da yt-dlp
-                if (!Object.hasOwn(OKRU_HEADERS, header)) continue;
-                f.http_headers[header] = OKRU_HEADERS[header];
+        },
+        {
+            name: 'LACartoons (proxy)',
+            title,
+            url: proxyUrl(streamResult.url, proxyKind, headers, throughProxy),
+            behaviorHints: {
+                bingeGroup: `lacartoons-${group}`
             }
-            return {
-                name: 'LACartoons (proxy)',
-                title: `${f.height}p\n${info.title || ""}`,
-                // Servimos la lista de reproduccion via nuestro proxy: reescribe
-                // los segmentos y añade las cabeceras de ok.ru + CORS, de modo que
-                // el stream sea reproducible en cualquier cliente, incluida la web.
-                url: proxyUrl(f.url, 'm3u8', f.http_headers),
-                behaviorHints: {
-                    bingeGroup: 'lacartoons-hls',
-                }
-            }
-        });
-
-    return native.concat(proxied);
+        }
+    ];
 }
 
 // ==================== Fallback generico via Playwright ====================
@@ -254,6 +225,7 @@ const AD_HOST_PATTERNS = [
     /nr-data\.net/i,
     /protrafficinspector\.com/i,
     /redgarto\.com/i,
+    /agithethe\.com/i,
 ];
 function isAdRequest(url) {
     if (AD_HOST_PATTERNS.some(p => p.test(url))) return true;
@@ -557,48 +529,8 @@ async function fetchHTML(url, attempt = 1) {
     }
 }
 
-function processCatalogPage(html, seenIds = new Set()) {
-    const metas = [];
-
-    const $ = cheerio.load(html);
-
-    $('a[href]').each((_, el) => {
-        const href = $(el).attr('href') || '';
-        const match = href.match(/\/serie\/(\d+)$/);
-        if (!match) return;
-
-        const numId = match[1];
-        if (seenIds.has(numId)) return;
-        seenIds.add(numId);
-
-        let poster = $(el).find('img').first().attr('src') || '';
-        if (poster && !poster.startsWith('http')) poster = `${BASE_URL}${poster}`;
-
-        let network = $(el).find('span.marcador').first().text().trim() || '';
-        let genres, links;
-        if (network) {
-            genres = [network];
-            let networkCat = `stremio:///discover/${encodeURIComponent(`${PUBLIC_URL}/manifest.json`)}/series/lacart_catalogo?genre=${encodeURIComponent(network)}`
-            links = [
-                { category: "Cadena", name: network, url: networkCat },
-                { category: "Genres", name: network, url: networkCat }
-            ]
-        }
-
-        const name = $(el).find('p.nombre-serie').text().trim() || ('Serie ' + numId);
-
-        if (!name) return;
-
-        metas.push({
-            id: 'lacart_' + numId,
-            type: 'series',
-            name,
-            poster: poster || undefined,
-            genres: genres || undefined,
-            links: links || undefined,
-        });
-    });
-    return metas;
+function processCatalogPage(html, seenIds) {
+    return parseCatalogPage(html, { baseUrl: BASE_URL, publicUrl: PUBLIC_URL }, seenIds);
 }
 
 // ==================== Pre-carga del catalogo completo ====================
@@ -608,12 +540,14 @@ async function buildFullCatalog() {
     if (catalogCache) return catalogCache;
 
     const firstHTML = await fetchHTML(`${BASE_URL}/?page=1`);
-    const $first = cheerio.load(firstHTML);
+    const firstRoot = parseHTML(firstHTML);
     const pageNums = [];
-    $first('a[href*="?page="]').each((_, el) => {
-        const m = ($first(el).attr('href') || '').match(/\?page=(\d+)/);
+    for (const el of firstRoot.querySelectorAll('a[href]')) {
+        const href = el.getAttribute('href') || '';
+        if (!href.includes('?page=')) continue;
+        const m = href.match(/\?page=(\d+)/);
         if (m) pageNums.push(parseInt(m[1]));
-    });
+    }
     const totalPages = pageNums.length ? Math.max(...pageNums) : 1;
     console.log('[CATALOGO] Detectadas ' + totalPages + ' paginas.');
 
@@ -662,41 +596,6 @@ async function searchCatalog(searchTerm) {
 const seriesDetailCache = new Map();
 const DETAIL_TTL = 2 * 60 * 60 * 1000;
 
-function extractEpisodesFromPage($) {
-    const episodes = [];
-    const epPerSeason = {};
-    let currentSeason = 1;
-
-    // Recorremos en orden DOM: h4 (temporada) y los enlaces de capitulos
-    $('h4, a[href*="/capitulo/"]').each((_, el) => {
-        const tag = el.name;
-
-        if (tag === 'h4') {
-            const text = $(el).text().trim();
-            const m = text.match(/[Tt]emporada\s+(\d+)/);
-            if (m) currentSeason = parseInt(m[1]);
-            return;
-        }
-
-        const href = $(el).attr('href') || '';
-        if (!href.includes('/capitulo/')) return;
-
-        epPerSeason[currentSeason] = (epPerSeason[currentSeason] || 0) + 1;
-
-        // epPath normalizado (relativo), funciona con href absoluto o relativo
-        const epPath = href.startsWith('/') ? href : ('/' + href.split('/').slice(3).join('/'));
-
-        episodes.push({
-            season: currentSeason,
-            episode: epPerSeason[currentSeason],
-            title: $(el).text().trim() || ('Episodio ' + epPerSeason[currentSeason]),
-            epPath,
-        });
-    });
-
-    return episodes;
-}
-
 async function getSeriesDetail(numId) {
     const now = Date.now();
     if (seriesDetailCache.has(numId)) {
@@ -705,61 +604,7 @@ async function getSeriesDetail(numId) {
     }
 
     const html = await fetchHTML(`${BASE_URL}/serie/${numId}`);
-    const $ = cheerio.load(html);
-
-    const name = $('h2').first().text().trim() || ('Serie ' + numId);
-
-    let poster = '';
-    $('.imagen-serie > img[src*="active_storage"]').each((_, el) => {
-        if (!poster) {
-            const src = $(el).attr('src') || '';
-            poster = src.startsWith('http') ? src : `${BASE_URL}${src}`;
-        }
-    });
-
-    let language = $('.contenedor-informacion-serie > .informacion-serie-seccion > p').filter((_, el) => $(el).text().includes('Idioma:')).text().replace("Idioma:", "").trim()
-
-    let background = $('img.fondo-serie-seccion[src*="active_storage"]')?.first()?.attr('src');
-    if (background && !background.startsWith('http')) background = `${BASE_URL}${background}`;
-
-    let links = [], genres;
-    $('div.series-recomendadas').each((_, el) => {
-        const href = $(el).find('a').first().attr('href') || '';
-        const match = href?.match(/\/serie\/(\d+)$/);
-        if (!match) return;
-        const numRel = match[1];
-        links.push({
-            category: $('h3.subtitulo-linea').filter((_, el) => $(el).text().includes('ecomend')).text().trim() || 'Series recomendadas',
-            name: $(el).find('p.nombre-serie').first().text().trim() || ('Serie ' + numRel),
-            url: `stremio:///detail/series/lacart_${numRel}`
-        })
-    })
-
-    let network = $('span.marcador').first().text().trim() || '';
-    if (network) {
-        genres = [network];
-        let networkCat = `stremio:///discover/${encodeURIComponent(`${PUBLIC_URL}/manifest.json`)}/series/lacart_catalogo?genre=${encodeURIComponent(network)}`
-        links.push(
-            { category: "Cadena", name: network, url: networkCat },
-            { category: "Genres", name: network, url: networkCat }
-        )
-    }
-
-    const description = $('p')
-        .map((_, el) => $(el).text().trim())
-        .get()
-        .find(t => t.length > 30) || '';
-
-    // Año de la serie, usado para fabricar fechas "released" validas
-    // (Stremio exige ISO 8601 en cada video, aunque no sea la fecha real de emision)
-    // const bodyText = $('body').text();
-    // const yearMatch = bodyText.match(/A[nñ]o:\s*(\d{4})/);
-    // const baseYear = yearMatch ? parseInt(yearMatch[1]) : 2000;
-    const baseYear = parseInt($('span.marcador-año').first().text().trim()) || 2000;
-
-    const episodes = extractEpisodesFromPage($);
-
-    const detail = { name, poster, background, description, baseYear, episodes, genres, links, language };
+    const detail = parseSeriesDetail(html, numId, { baseUrl: BASE_URL, publicUrl: PUBLIC_URL });
     seriesDetailCache.set(numId, { data: detail, ts: now });
     return detail;
 }
@@ -918,95 +763,80 @@ builder.defineStreamHandler(async ({ id }, req) => {
 
         const epUrl = match.epPath.startsWith('http') ? match.epPath : `${BASE_URL}${match.epPath}`;
         const html = await fetchHTML(epUrl);
-        const $ = cheerio.load(html);
+        const root = parseHTML(html);
 
-        // Buscamos primero un iframe de un host que yt-dlp sabe extraer
-        // (ok.ru, camino rapido). Si la pagina no tiene ninguno reconocido
-        // (ej. cubeembed.rpmvid.com, o cualquier reproductor JS moderno),
-        // caemos al fallback generico via Playwright, navegando DIRECTAMENTE
-        // a la URL del embed para evitar problemas con iframes cross-origin.
-        let iframeSrc = null;
-        let embedSrc = null;
-        $('iframe[src]').each((_, el) => {
-            const src = $(el).attr('src') || '';
-            if (!src) return;
+        // Recopilamos todos los iframes del episodio, descartando anuncios y
+        // widgets sociales conocidos. Los extractores nativos van primero;
+        // Playwright queda como ultimo recurso para hosts desconocidos.
+        const iframeUrls = [];
+        for (const el of root.querySelectorAll('iframe[src]')) {
+            const src = el.getAttribute('src') || '';
+            if (!src) continue;
             const fullSrc = src.startsWith('http') ? src : `${BASE_URL}${src}`;
-            if (!iframeSrc && VIDEO_HOSTS.some(h => src.includes(h))) {
-                iframeSrc = fullSrc;
+            if (/google|facebook|agithethe\.com/i.test(fullSrc)) continue;
+            if (!iframeUrls.includes(fullSrc)) iframeUrls.push(fullSrc);
+        }
+
+        const embedTarget = iframeUrls.find(u => embedorigin.extractCode(u));
+        const cubeTarget = iframeUrls.find(u => cubeembed.isCubeEmbedUrl(u) || cubeembed.isTurboUrl(u));
+
+        // 1. Extractores nativos (sin navegador).
+        if (embedTarget) {
+            try {
+                const streamResult = await embedorigin.resolveEmbedOrigin(embedTarget);
+                console.log('[PROCESADOR] embedorigin resuelto de forma nativa.');
+                return { streams: buildNativeStreams(streamResult, 'embedorigin') };
+            } catch (err) {
+                console.error('[EMBEDORIGIN ERROR]', err.message);
             }
-            // Captura cualquier iframe de embed (cubeembed, rpmvid, etc.)
-            // para navegar Playwright directamente a el.
-            if (!embedSrc && !src.includes('google') && !src.includes('facebook')) {
-                embedSrc = fullSrc;
-            }
-        });
+        }
 
-        // 1. Interceptar si el host es de rpmvid / cubeembed (desofuscador rapido)
-        const RPMVID_RE = /(rpmvid\.com|cubeembed)/i;
-        const rpmvidTarget = [embedSrc, iframeSrc, epUrl].find(u => u && RPMVID_RE.test(u)) || null;
-        const isRpmvid = !!rpmvidTarget;
-
-        if (isRpmvid) {
-            const videoId = rpmvid.videoIdFromIframe(rpmvidTarget);
-            if (videoId) {
-                try {
-                    const streamResult = await rpmvid.resolveLiveMaster(videoId);
-                    console.log(`[PROCESADOR] Video descifrado con exito: ${streamResult.title || 'OK'}`);
-
-                    return {
-                        streams: [
-                            {
-                                name: 'LACartoons',
-                                title: (streamResult.title || 'HD') + ' (directo)',
-                                url: streamResult.url,
-                                behaviorHints: {
-                                    bingeGroup: 'lacartoons-rpmvid-dir',
-                                    proxyHeaders: {
-                                        "request": RPMVID_HEADERS
-                                    }
-                                }
-                            },
-                            {
-                                name: 'LACartoons (proxy)',
-                                title: streamResult.title || 'HD',
-                                // El stream proxiado tiene CORS + desofuscacion de chunks
-                                // y funciona tanto en Stremio desktop como en Stremio Web.
-                                url: proxyUrl(streamResult.url, 'm3u8', RPMVID_HEADERS, true),
-                                behaviorHints: { bingeGroup: 'lacartoons-rpmvid' },
-                            }
-                        ]
-                    };
-                } catch (err) {
-                    console.error('[PROCESADOR ERROR] Fallo descifrado nativo, usando fallback...', err.message);
+        if (cubeTarget) {
+            try {
+                const streamResult = await cubeembed.resolveFromUrl(cubeTarget);
+                if (streamResult) {
+                    console.log('[PROCESADOR] cubeembed resuelto de forma nativa.');
+                    return { streams: buildNativeStreams(streamResult, 'cubeembed') };
+                }
+            } catch (err) {
+                console.error('[CUBEEMBED ERROR]', err.message);
+                if (err.code === 'UPSTREAM_NOT_FOUND') {
+                    // El propio embed dice que el video no existe. No tiene
+                    // sentido gastar Playwright ni ancho de banda en fallback.
+                    return { streams: [] };
                 }
             }
         }
 
-        // 2. Flujo Alternativo (Si no es rpmvid o si el paso anterior falla)
-        if (iframeSrc && !isRpmvid) {
+        // 2. Hosts que yt-dlp o el extractor de YouTube ya soportan.
+        const iframeSrc = iframeUrls.find(u => VIDEO_HOSTS.some(h => u.includes(h))) || null;
+        if (iframeSrc) {
             if (YT_HOSTS.some(h => iframeSrc.includes(h))) {
                 console.log('[STREAM] Extrayendo URL de YouTube...');
                 const streams = extractYouTubeStreams(iframeSrc);
                 if (streams.length) return { streams };
-            } else {
+            } else if (!cubeTarget || iframeSrc !== cubeTarget) {
                 console.log('[STREAM] Host conocido, usando yt-dlp...');
-                const streams = await extractOkRuStreams(iframeSrc);
-                if (streams.length) return { streams };
+                try {
+                    const streams = await extractOkRuStreams(iframeSrc);
+                    if (streams.length) return { streams };
+                } catch (err) {
+                    console.error('[YT-DLP ERROR]', err.message);
+                }
             }
-        } else if (!isRpmvid) {
-            console.log('[STREAM] Sin host conocido en la pagina, usando fallback Playwright.');
         }
 
-
+        // 3. Fallback generico via Playwright (ultimo recurso).
         if (!chromium) {
             console.warn('[STREAM] Playwright no disponible; no se puede resolver este episodio.');
             return { streams: [] };
         }
-        // Navegar Playwright directamente a la URL del embed (ej. cubeembed)
-        // en vez de la pagina del episodio. Esto convierte las peticiones del
-        // reproductor en peticiones del main frame, haciendolas visibles a
-        // nuestros interceptores de red (route/request/response).
-        const playwrightTarget = embedSrc || epUrl;
+        // Navegar Playwright directamente a la URL del embed en vez de la
+        // pagina del episodio. Esto convierte las peticiones del reproductor
+        // en peticiones del main frame, haciendolas visibles a nuestros
+        // interceptores de red (route/request/response).
+        const playwrightTarget = cubeTarget || embedTarget || iframeUrls[0] || epUrl;
+        const isRpmvid = /(rpmvid\.com|cubeembed)/i.test(playwrightTarget);
         console.log('[STREAM] Playwright target directo:', playwrightTarget);
         const genericStreams = await extractGenericStreams(playwrightTarget, epUrl, isRpmvid);
         if (!genericStreams.length) {
