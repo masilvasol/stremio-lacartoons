@@ -3,504 +3,1118 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LACartoons — Addon para Stremio V1.0.0</title>
+<title>LACartoons — Addon de caricaturas para Stremio</title>
 <meta name="description" content="Instala LACartoons en Stremio y disfruta de más de 510 series de caricaturas clásicas en Español Latino, gratis y sin anuncios.">
+<meta name="theme-color" content="#0A0912">
 <meta property="og:title" content="LACartoons — Addon para Stremio">
 <meta property="og:description" content="510+ series de caricaturas clásicas en Español Latino, directo en Stremio.">
 <meta property="og:image" content="https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/main/logo.png">
 <link rel="icon" href="https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/main/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@500;600&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   /* ============================================================
-     TOKENS — Material Design 3, tema oscuro personalizado
-     Primario  (marca LACartoons): magenta cálido
-     Secundario (acción / instalar): verde Stremio
-     Terciario  (acento nostálgico): ámbar "TV clásica"
+     LACartoons landing
+     Concepto: póster de TV de los 90, tinta profunda y colores
+     tomados directamente del logo (cian, magenta, amarillo).
      ============================================================ */
   :root{
-    --md-primary: #FF5CA8;
-    --md-on-primary: #4A0027;
-    --md-primary-container: #6B0038;
-    --md-on-primary-container: #FFD9E7;
+    --ink: #0A0912;
+    --ink-soft: #131021;
+    --panel: #161226;
+    --panel-2: #1C1730;
+    --cream: #FFF6E4;
+    --muted: #C9C2DD;
+    --muted-2: #A79FBE;
+    --cyan: #19D7F2;
+    --yellow: #FFD32E;
+    --magenta: #FF4F9D;
+    --violet: #5B3FE0;
+    --green: #2BD66F;
+    --line: rgba(255,246,228,.14);
+    --line-strong: rgba(255,246,228,.26);
 
-    --md-secondary: #00C853;
-    --md-on-secondary: #00230D;
-    --md-secondary-container: #00521F;
-    --md-on-secondary-container: #A8F5C3;
+    --font-display: 'Lilita One', 'Arial Black', system-ui, sans-serif;
+    --font-body: 'Outfit', system-ui, -apple-system, sans-serif;
 
-    --md-tertiary: #FFB300;
-    --md-on-tertiary: #3A2800;
-
-    --md-background: #121014;
-    --md-surface-1: #1B181E;
-    --md-surface-2: #211D24;
-    --md-surface-3: #29242C;
-    --md-surface-4: #2C2731;
-    --md-outline: #4A4450;
-    --md-outline-variant: #322D36;
-
-    --md-on-surface: #ECE0E8;
-    --md-on-surface-variant: #B7AEB8;
-
-    --font-display: 'Fredoka', system-ui, sans-serif;
-    --font-body: 'Roboto', system-ui, sans-serif;
-    --font-utility: 'Roboto Condensed', system-ui, sans-serif;
-
-    --shape-xs: 8px;
-    --shape-sm: 16px;
-    --shape-md: 24px;
-    --shape-lg: 32px;
-    --shape-full: 999px;
-
-    --elev-1: 0 1px 2px rgba(0,0,0,.45), 0 1px 3px 1px rgba(0,0,0,.25);
-    --elev-2: 0 1px 2px rgba(0,0,0,.45), 0 3px 8px 1px rgba(0,0,0,.28);
-    --elev-3: 0 2px 3px rgba(0,0,0,.5), 0 6px 14px 2px rgba(0,0,0,.3);
-
-    --motion-fast: 150ms;
-    --motion-med: 350ms;
-    --ease-standard: cubic-bezier(.2,0,0,1);
+    --container: 1180px;
+    --radius-sm: 12px;
+    --radius-md: 20px;
+    --radius-lg: 28px;
+    --shadow-panel: 0 24px 60px rgba(0,0,0,.35);
   }
 
-  *{ box-sizing: border-box; }
-  html{ scroll-behavior: smooth; }
-  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
-
+  *, *::before, *::after{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; scroll-padding-top: 90px; }
   body{
-    margin:0;
-    background:
-      radial-gradient(1200px 500px at 50% -10%, rgba(255,92,168,.10), transparent 60%),
-      var(--md-background);
-    color: var(--md-on-surface);
+    margin: 0;
+    color: var(--cream);
     font-family: var(--font-body);
+    font-size: 1rem;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    background-color: var(--ink);
+    background-image:
+      radial-gradient(circle at 86% 4%, rgba(25,215,242,.14), transparent 30rem),
+      radial-gradient(circle at 4% 38%, rgba(255,79,157,.10), transparent 32rem),
+      radial-gradient(rgba(255,246,228,.07) 1px, transparent 1.3px);
+    background-size: auto, auto, 18px 18px;
+    overflow-x: hidden;
+  }
+  img{ max-width: 100%; height: auto; }
+  a{ color: inherit; }
+  button, input, textarea{ font: inherit; }
+  ::selection{ background: var(--yellow); color: var(--ink); }
+
+  h1, h2, h3{
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: .01em;
+    margin: 0;
+  }
+  h2{ font-size: clamp(2.1rem, 4.4vw, 3.4rem); }
+  h3{ font-size: clamp(1.35rem, 2.4vw, 1.75rem); }
+  p{ margin: 0; }
+
+  .container{
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: clamp(20px, 4vw, 40px);
+  }
+  .section-lead{
+    color: var(--muted);
+    font-size: clamp(1rem, 1.6vw, 1.12rem);
+    max-width: 62ch;
+    margin-top: 14px;
+  }
+  .sr-only{
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .svg-sprite{ position: absolute; width: 0; height: 0; overflow: hidden; }
+  .icon{
+    width: 1.25em;
+    height: 1.25em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .skip-link{
-    position:absolute; left:-9999px; top:0; z-index:100;
-    background: var(--md-primary); color: var(--md-on-primary);
-    padding:12px 20px; border-radius: 0 0 var(--shape-xs) 0; font-weight:600;
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+    background: var(--yellow);
+    color: var(--ink);
+    padding: 12px 18px;
+    border-radius: 0 0 10px 0;
+    font-weight: 700;
+    text-decoration: none;
   }
-  .skip-link:focus{ left:0; }
+  .skip-link:focus{ left: 0; }
 
   :focus-visible{
-    outline: 2px solid var(--md-tertiary);
-    outline-offset: 2px;
-    border-radius: 4px;
+    outline: 3px solid var(--yellow);
+    outline-offset: 3px;
+    border-radius: 6px;
   }
 
-  .container{ max-width: 860px; margin: 0 auto; padding: 0 24px; }
-  .container--narrow{ max-width: 640px; }
+  /* ---------------- Header ---------------- */
+  .site-header{
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(10,9,18,.84);
+    backdrop-filter: blur(14px) saturate(130%);
+    border-bottom: 1px solid var(--line);
+  }
+  .site-header__inner{
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 72px;
+  }
+  .brand{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    flex: none;
+  }
+  .brand__logo{
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 2px solid var(--line-strong);
+    background: #000;
+  }
+  .brand__name{
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--cream);
+  }
+  .site-nav{
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    margin-left: auto;
+    font-weight: 600;
+    font-size: .95rem;
+  }
+  .site-nav a{
+    color: var(--muted);
+    text-decoration: none;
+    padding: 8px 0;
+    transition: color .18s ease;
+  }
+  .site-nav a:hover{ color: var(--cyan); }
+  .header-github{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    color: var(--cream);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: .92rem;
+    border-radius: 10px;
+    transition: background-color .18s ease, color .18s ease;
+  }
+  .header-github:hover{ background: rgba(255,246,228,.08); color: var(--cyan); }
 
-  .material-symbols-outlined{
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    vertical-align: middle;
+  /* ---------------- Botones ---------------- */
+  .btn{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 24px;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.1;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+  }
+  .btn .icon{ width: 22px; height: 22px; }
+
+  .btn--install{
+    background: var(--green);
+    color: #05230F;
+    border-color: var(--ink);
+    box-shadow: 5px 5px 0 var(--yellow);
+  }
+  .btn--install:hover{
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--yellow);
+  }
+  .btn--install:active{
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--yellow);
+  }
+
+  .btn--ghost{
+    background: transparent;
+    color: var(--cream);
+    border-color: var(--line-strong);
+  }
+  .btn--ghost:hover{
+    background: rgba(255,246,228,.07);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .btn--copy{
+    background: var(--cyan);
+    color: var(--ink);
+    border-color: var(--ink);
+    box-shadow: 4px 4px 0 var(--violet);
+    white-space: nowrap;
+  }
+  .btn--copy:hover{
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--violet);
+  }
+  .btn--copy.is-copied{
+    background: var(--green);
+    box-shadow: 4px 4px 0 var(--ink);
+    transform: none;
+  }
+
+  .btn--send{
+    background: var(--magenta);
+    color: var(--ink);
+    border-color: var(--ink);
+    box-shadow: 4px 4px 0 var(--cyan);
+    align-self: flex-start;
+  }
+  .btn--send:hover{
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--cyan);
+  }
+
+  /* ---------------- Hero ---------------- */
+  .hero{
+    padding: clamp(48px, 7vw, 92px) 0 clamp(48px, 6vw, 76px);
+  }
+  .hero__grid{
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(300px, .85fr);
+    gap: clamp(36px, 5.5vw, 76px);
+    align-items: center;
+  }
+  .hero__copy{ text-align: left; }
+  .hero h1{
+    font-size: clamp(2.8rem, 5.8vw, 4.9rem);
+    line-height: .95;
+    text-wrap: balance;
+    color: var(--cream);
+    text-shadow: 4px 4px 0 rgba(91,63,224,.75);
+    margin-bottom: 22px;
+  }
+  .hero__lead{
+    color: var(--muted);
+    font-size: clamp(1.05rem, 1.7vw, 1.2rem);
+    line-height: 1.55;
+    max-width: 52ch;
+    margin-bottom: 30px;
+  }
+  .hero__actions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .hero__hint{
+    color: var(--muted-2);
+    font-size: .9rem;
+    line-height: 1.5;
+    max-width: 54ch;
+  }
+  .hero__hint strong{ color: var(--cream); font-weight: 600; }
+  .hero__facts{
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin: 28px 0 0;
+    padding: 22px 0 0;
+    border-top: 1px dashed var(--line-strong);
+    font-size: .95rem;
+    color: var(--muted);
+  }
+  .hero__facts li{
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .hero__facts strong{ color: var(--cream); font-weight: 700; }
+  .hero__facts .icon{ width: 20px; height: 20px; }
+  .icon--yellow{ color: var(--yellow); }
+  .icon--cyan{ color: var(--cyan); }
+  .icon--magenta{ color: var(--magenta); }
+
+  .hero__visual{ min-width: 0; }
+  .poster{
+    position: relative;
+    width: min(100%, 430px);
+    margin-inline: auto;
+    padding: 10px;
+  }
+  .poster__back{
+    position: absolute;
+    inset: 10% 3% 3% 7%;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-lg);
+  }
+  .poster__back--cyan{
+    background: var(--cyan);
+    transform: rotate(-4deg) translate(-14px, 10px);
+  }
+  .poster__back--magenta{
+    background: var(--magenta);
+    transform: rotate(4deg) translate(14px, 18px);
+  }
+  .poster__frame{
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    background: #000;
+    border: 3px solid var(--cream);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-panel);
+    transform: rotate(1.5deg);
+  }
+  .poster__frame img{
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .poster__sticker{
+    position: absolute;
+    z-index: 3;
+    left: -6px;
+    bottom: 7%;
+    display: inline-block;
+    background: var(--yellow);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 1.8vw, 1.25rem);
+    line-height: 1;
+    padding: 12px 18px;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 var(--ink);
+    transform: rotate(-5deg);
+    white-space: nowrap;
+  }
+
+  /* Entrada orquestada del hero */
+  @keyframes rise-in{
+    from{ opacity: 0; transform: translateY(16px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+  @keyframes poster-in{
+    from{ opacity: 0; transform: rotate(-2deg) translateY(18px) scale(.97); }
+    to{ opacity: 1; transform: rotate(1.5deg) translateY(0) scale(1); }
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .hero__copy > *{
+      animation: rise-in .55s cubic-bezier(.2,.7,.2,1) both;
+    }
+    .hero__copy > *:nth-child(2){ animation-delay: .07s; }
+    .hero__copy > *:nth-child(3){ animation-delay: .14s; }
+    .hero__copy > *:nth-child(4){ animation-delay: .21s; }
+    .hero__copy > *:nth-child(5){ animation-delay: .28s; }
+    .poster__frame{
+      animation: poster-in .65s .12s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .poster__back{ animation: rise-in .65s .2s cubic-bezier(.2,.7,.2,1) both; }
+    .poster__sticker{ animation: rise-in .45s .42s cubic-bezier(.2,.7,.2,1) both; }
+  }
+
+  /* ---------------- Ticker ---------------- */
+  .ticker{
+    overflow: hidden;
+    background: var(--yellow);
+    color: var(--ink);
+    border-block: 3px solid var(--ink);
+    padding: 13px 0;
+  }
+  .ticker__track{
+    display: flex;
+    width: max-content;
+    animation: ticker-scroll 32s linear infinite;
+  }
+  .ticker:hover .ticker__track{ animation-play-state: paused; }
+  .ticker__track span{
+    display: inline-flex;
+    align-items: center;
+    gap: 22px;
+    padding-right: 22px;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .ticker__track b{
+    color: var(--magenta);
+    font-size: 1rem;
+  }
+  @keyframes ticker-scroll{
+    from{ transform: translateX(0); }
+    to{ transform: translateX(-50%); }
+  }
+
+  /* ---------------- Secciones generales ---------------- */
+  section{ padding: clamp(60px, 8vw, 100px) 0; }
+  .install{ border-bottom: 1px solid var(--line); }
+
+  /* ---------------- Instalación ---------------- */
+  .steps{
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(20px, 3vw, 34px);
+    position: relative;
+    margin: 44px 0 40px;
+    padding: 0;
+  }
+  .steps::before{
+    content: "";
+    position: absolute;
+    top: 26px;
+    left: 7%;
+    right: 7%;
+    border-top: 2px dashed rgba(255,211,46,.45);
+    z-index: 0;
+  }
+  .step{
+    position: relative;
+    z-index: 1;
+  }
+  .step__num{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 3px solid var(--yellow);
+    box-shadow: 4px 4px 0 rgba(255,79,157,.65);
+    color: var(--yellow);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
     line-height: 1;
   }
+  .step h3{ margin-bottom: 8px; }
+  .step p{
+    color: var(--muted);
+    font-size: .98rem;
+    max-width: 32ch;
+  }
 
-  .eyebrow{
-    font-family: var(--font-utility);
-    text-transform: uppercase;
-    letter-spacing: .12em;
-    font-size: .8rem;
+  .manifest{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 18px;
+    align-items: center;
+    padding: clamp(18px, 3vw, 28px);
+    background: var(--panel);
+    border: 2px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+  }
+  .manifest__label{
+    color: var(--cyan);
+    font-size: .86rem;
+    font-weight: 700;
+    letter-spacing: .01em;
+    margin-bottom: 8px;
+  }
+  .manifest__url{
+    display: block;
+    padding: 11px 14px;
+    background: rgba(0,0,0,.32);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--cream);
+    font-family: var(--font-body);
+    font-size: .95rem;
     font-weight: 600;
-    color: var(--md-tertiary);
-    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+  }
+  .install__note{
+    color: var(--muted-2);
+    font-size: .88rem;
+    max-width: 68ch;
+    margin-top: 16px;
   }
 
-  h1, h2, h3{ font-family: var(--font-display); font-weight: 600; margin: 0 0 8px; color: var(--md-on-surface); }
-
-  /* ---------------- App bar ---------------- */
-  .app-bar{
-    position: sticky; top:0; z-index:50;
-    background: rgba(27,24,30,.82);
-    backdrop-filter: blur(10px) saturate(140%);
-    border-bottom: 1px solid var(--md-outline-variant);
+  /* ---------------- Características ---------------- */
+  .features__grid{
+    display: grid;
+    grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr);
+    gap: clamp(28px, 5vw, 64px);
+    align-items: start;
+    margin-top: 40px;
   }
-  .app-bar__inner{
-    max-width: 860px; margin:0 auto; padding: 12px 24px;
-    display:flex; align-items:center; gap:12px;
-  }
-  .app-bar__logo{ width:28px; height:28px; border-radius:8px; display:block; }
-  .app-bar__title{ font-family: var(--font-display); font-weight:600; font-size:1.1rem; }
-  .app-bar__nav{ margin-left:auto; display:flex; gap:4px; }
-  .icon-link{
-    display:inline-flex; align-items:center; justify-content:center;
-    width:40px; height:40px; border-radius:var(--shape-full);
-    color: var(--md-on-surface-variant); text-decoration:none;
-    transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
-  }
-  .icon-link:hover{ background: var(--md-surface-3); color: var(--md-on-surface); }
-
-  /* ---------------- Hero + TV frame (elemento firma) ---------------- */
-  .hero{ padding: 56px 0 40px; text-align:center; }
-
-  .tv-frame{
-    width: 168px; margin: 0 auto 28px;
-    padding: 14px 14px 22px;
-    border-radius: var(--shape-lg) var(--shape-lg) var(--shape-sm) var(--shape-sm);
-    background: linear-gradient(155deg, var(--md-primary-container), var(--md-surface-3) 60%);
-    box-shadow: var(--elev-3), 0 0 60px -10px rgba(255,92,168,.35);
+  .stat-panel{
     position: relative;
+    overflow: hidden;
+    padding: clamp(26px, 3.5vw, 38px);
+    background-color: var(--yellow);
+    background-image: radial-gradient(rgba(10,9,18,.13) 1.2px, transparent 1.4px);
+    background-size: 12px 12px;
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-lg);
+    box-shadow: 9px 9px 0 var(--magenta);
   }
-  .tv-frame::before{ /* patas de la TV */
-    content:""; position:absolute; left:50%; bottom:-14px; transform: translateX(-50%);
-    width:70%; height:14px;
-    background: var(--md-surface-4);
-    border-radius: 0 0 var(--shape-xs) var(--shape-xs);
+  .stat-panel__num{
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 9vw, 7rem);
+    line-height: .85;
+    letter-spacing: -.01em;
   }
-  .tv-frame__screen{
-    position:relative; overflow:hidden;
-    background: var(--md-surface-1);
-    border-radius: var(--shape-md);
-    padding: 18px;
-    box-shadow: inset 0 2px 10px rgba(0,0,0,.5);
+  .stat-panel__num span{
+    color: var(--magenta);
+    -webkit-text-stroke: 2px var(--ink);
+    text-shadow: 3px 3px 0 var(--ink);
   }
-  .tv-frame__screen::after{ /* scanlines sutiles */
-    content:""; position:absolute; inset:0;
-    background: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px);
-    pointer-events:none;
+  .stat-panel__label{
+    font-weight: 800;
+    font-size: 1.1rem;
+    margin: 14px 0 14px;
   }
-  .tv-frame__logo{ display:block; width:100%; height:auto; border-radius:12px; position:relative; z-index:1; }
+  .stat-panel__copy{
+    font-weight: 500;
+    font-size: .98rem;
+    line-height: 1.5;
+    max-width: 30ch;
+  }
 
-  .hero__title{ font-size: clamp(2.1rem, 6vw, 2.8rem); color: var(--md-primary); letter-spacing: -.01em; }
-  .hero__subtitle{
-    font-size: 1.1rem; color: var(--md-on-surface-variant);
-    max-width: 46ch; margin: 0 auto 28px;
+  .feature-list{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .feature{
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    padding: 22px 0;
+    border-top: 1px solid var(--line);
+  }
+  .feature:first-child{ border-top: 0; padding-top: 0; }
+  .feature:last-child{ padding-bottom: 0; }
+  .feature__icon{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    border: 2px solid var(--ink);
+    color: var(--ink);
+    box-shadow: 3px 3px 0 rgba(255,255,255,.16);
+  }
+  .feature__icon .icon{ width: 24px; height: 24px; }
+  .feature__icon--cyan{ background: var(--cyan); }
+  .feature__icon--yellow{ background: var(--yellow); }
+  .feature__icon--magenta{ background: var(--magenta); }
+  .feature__icon--green{ background: var(--green); }
+  .feature h3{ font-size: 1.35rem; margin-bottom: 5px; }
+  .feature p{
+    color: var(--muted);
+    font-size: .97rem;
+    max-width: 46ch;
   }
 
-  .chip-row{
-    display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
-    margin-bottom: 32px; list-style:none; padding:0;
+  /* ---------------- Comunidad ---------------- */
+  .community{ padding-top: 0; }
+  .community__grid{
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr);
+    gap: clamp(20px, 3vw, 32px);
+    align-items: stretch;
+    margin-top: 40px;
   }
-  .chip{
-    display:inline-flex; align-items:center; gap:6px;
-    padding: 8px 16px;
-    border: 1px solid var(--md-outline);
-    border-radius: var(--shape-full);
-    font-family: var(--font-utility); font-size: .85rem; font-weight:600;
-    color: var(--md-on-surface-variant);
-    background: var(--md-surface-2);
+  .panel{
+    padding: clamp(24px, 3.5vw, 38px);
+    border-radius: var(--radius-lg);
   }
-  .chip .material-symbols-outlined{ font-size: 18px; color: var(--md-tertiary); }
+  .panel h3{ margin-bottom: 10px; }
+  .panel__lead{
+    color: var(--muted);
+    margin-bottom: 24px;
+    max-width: 52ch;
+  }
+  .panel__note{
+    color: var(--muted-2);
+    font-size: .84rem;
+    margin-top: 14px;
+  }
 
-  /* ---------------- Botones (Material filled / outlined + ripple) ---------------- */
-  .btn{
-    position:relative; overflow:hidden;
-    display:inline-flex; align-items:center; gap:8px;
-    padding: 14px 28px;
-    border-radius: var(--shape-full);
-    font-family: var(--font-body); font-weight:700; font-size:1rem;
-    text-decoration:none; cursor:pointer; border:none;
-    transition: box-shadow var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+  .panel--reviews{
+    background: var(--panel);
+    border: 2px solid var(--line-strong);
+    box-shadow: var(--shadow-panel);
   }
-  .btn:hover{ transform: translateY(-1px); }
-  .btn:active{ transform: translateY(0); }
-
-  .btn--filled{
-    background: var(--md-primary); color: var(--md-on-primary);
-    box-shadow: var(--elev-1);
+  .form{
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
-  .btn--filled:hover{ box-shadow: var(--elev-2); }
-
-  .btn--secondary-color{
-    background: var(--md-secondary); color: var(--md-on-secondary);
-    box-shadow: 0 4px 18px rgba(0,200,83,.35), var(--elev-1);
-  }
-  .btn--secondary-color:hover{ box-shadow: 0 6px 22px rgba(0,200,83,.45), var(--elev-2); }
-
-  .btn--outlined{
-    background: transparent; color: var(--md-on-surface);
-    border: 1px solid var(--md-outline);
-  }
-  .btn--outlined:hover{ background: var(--md-surface-3); }
-
-  .ripple{
-    position:absolute; border-radius:50%; transform: scale(0);
-    background: rgba(255,255,255,.35); pointer-events:none;
-    animation: ripple-anim 650ms ease-out;
-  }
-  @keyframes ripple-anim{ to{ transform: scale(2.6); opacity:0; } }
-  @media (prefers-reduced-motion: reduce){ .ripple{ display:none; } }
-
-  .hero__actions{ display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin-bottom: 14px; }
-  .hero__hint{ font-family: var(--font-utility); font-size:.85rem; color: var(--md-on-surface-variant); }
-
-  /* ---------------- Pasos de instalación ---------------- */
-  .steps{ padding: 24px 0 48px; text-align:center; }
-  .steps__list{
-    list-style:none; margin: 28px 0 0; padding:0;
-    display:grid; grid-template-columns: repeat(3, 1fr); gap:20px;
-    text-align:left;
-  }
-  .steps__list li{ display:flex; gap:14px; align-items:flex-start; }
-  .steps__num{
-    flex:none; width:34px; height:34px; border-radius:50%;
-    display:flex; align-items:center; justify-content:center;
-    background: var(--md-secondary-container); color: var(--md-on-secondary-container);
-    font-family: var(--font-display); font-weight:700;
-  }
-  .steps__list h3{ font-size: 1rem; margin-bottom:4px; }
-  .steps__list p{ margin:0; font-size:.92rem; color: var(--md-on-surface-variant); }
-
-  /* ---------------- Tarjetas / features ---------------- */
-  .features{ padding: 24px 0 56px; }
-  .features .eyebrow, .features h2{ text-align:center; }
-  .features h2{ margin-bottom: 28px; }
-
-  .card-grid{
-    display:grid; gap:16px;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  }
-  .card{
-    background: var(--md-surface-2);
-    border: 1px solid var(--md-outline-variant);
-    border-radius: var(--shape-sm);
-    padding: 22px;
-    transition: transform var(--motion-med) var(--ease-standard), box-shadow var(--motion-med) var(--ease-standard), background var(--motion-med) var(--ease-standard);
-  }
-  .card:hover{ background: var(--md-surface-3); box-shadow: var(--elev-2); transform: translateY(-3px); }
-  .card__icon{
-    display:inline-flex; align-items:center; justify-content:center;
-    width:44px; height:44px; border-radius:12px; margin-bottom:14px;
-    background: var(--md-primary-container); color: var(--md-on-primary-container);
-    font-size:24px;
-  }
-  .card h3{ font-size:1.05rem; }
-  .card p{ margin:0; color: var(--md-on-surface-variant); font-size:.94rem; }
-
-  /* ---------------- Reseñas / formulario ---------------- */
-  .reviews, .donate{ padding: 0 0 48px; }
-  .card--elevated{
-    background: var(--md-surface-2);
-    border: none;
-    border-radius: var(--shape-md);
-    padding: 32px;
-    box-shadow: var(--elev-1);
-  }
-  .reviews__lead{ color: var(--md-on-surface-variant); margin-bottom:20px; }
-
-  .form{ display:flex; flex-direction:column; gap:20px; }
-  .field{ position:relative; }
-  .field textarea, .field input{
-    width:100%; padding: 18px 14px 8px;
-    background: var(--md-surface-1);
-    border: 1px solid var(--md-outline);
-    border-radius: var(--shape-xs);
-    color: var(--md-on-surface);
-    font-family: var(--font-body); font-size:1rem;
-    resize: vertical;
-  }
-  .field textarea:focus, .field input:focus{
-    border-color: var(--md-primary); outline:none;
-    box-shadow: 0 0 0 1px var(--md-primary);
+  .field{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
   .field label{
-    position:absolute; left:14px; top:16px;
-    color: var(--md-on-surface-variant);
-    font-size: 1rem; pointer-events:none;
-    transition: all var(--motion-fast) var(--ease-standard);
-    background: transparent;
+    color: var(--cream);
+    font-weight: 700;
+    font-size: .93rem;
   }
-  .field textarea:focus + label,
-  .field textarea:not(:placeholder-shown) + label,
-  .field input:focus + label,
-  .field input:not(:placeholder-shown) + label{
-    top: -8px; left: 10px; font-size:.72rem; font-weight:600;
-    padding: 0 4px; background: var(--md-surface-2); color: var(--md-primary);
+  .field input,
+  .field textarea{
+    width: 100%;
+    padding: 14px 16px;
+    background: rgba(0,0,0,.28);
+    border: 2px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--cream);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.5;
+    transition: border-color .18s ease, box-shadow .18s ease;
   }
-  .reviews__note{ margin: 14px 0 0; font-size:.8rem; color: var(--md-on-surface-variant); }
+  .field textarea{ resize: vertical; min-height: 132px; }
+  .field input::placeholder,
+  .field textarea::placeholder{ color: #8E86A6; }
+  .field input:focus,
+  .field textarea:focus{
+    outline: none;
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(25,215,242,.18);
+  }
 
-  /* ---------------- Donación ---------------- */
-  .card--donate{ text-align:center; }
-  .card--donate .card__icon{
-    margin: 0 auto 14px; background: var(--md-secondary-container); color: var(--md-on-secondary-container);
+  .panel--donate{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    background-color: var(--cream);
+    background-image: radial-gradient(rgba(10,9,18,.08) 1.2px, transparent 1.4px);
+    background-size: 14px 14px;
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    box-shadow: 9px 9px 0 var(--violet);
   }
-  .card--donate p{ color: var(--md-on-surface-variant); max-width:52ch; margin: 0 auto 22px; }
+  .panel--donate h3{ color: var(--ink); }
+  .panel--donate p{
+    color: #2B2540;
+    font-weight: 500;
+    margin-bottom: 20px;
+    max-width: 34ch;
+  }
+  .donate__list{
+    list-style: none;
+    margin: 0 0 28px;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+    color: #2B2540;
+    font-size: .95rem;
+    font-weight: 600;
+  }
+  .donate__list li{
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .donate__list .icon{
+    width: 18px;
+    height: 18px;
+    color: var(--violet);
+    stroke-width: 2.6;
+  }
+  .donate__icon{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 18px;
+    border-radius: 14px;
+    background: var(--magenta);
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    color: var(--ink);
+  }
+  .donate__icon .icon{ width: 26px; height: 26px; }
   .btn--paypal{
-    background: #0070BA; color: #fff;
-    box-shadow: 0 4px 18px rgba(0,112,186,.35), var(--elev-1);
+    background: #0070BA;
+    color: #fff;
+    border-color: var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    margin-top: auto;
   }
-  .btn--paypal:hover{ background: #003087; box-shadow: 0 6px 22px rgba(0,112,186,.45), var(--elev-2); }
+  .btn--paypal:hover{
+    background: #005C99;
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .panel--donate :focus-visible{ outline-color: var(--ink); }
 
   /* ---------------- Footer ---------------- */
   .footer{
-    border-top: 1px solid var(--md-outline-variant);
-    padding: 28px 0 40px; text-align:center;
-    font-family: var(--font-utility); font-size:.85rem; color: var(--md-on-surface-variant);
+    border-top: 1px solid var(--line);
+    padding: 30px 0 42px;
+    color: var(--muted-2);
+    font-size: .9rem;
   }
-  .footer p{ margin: 0 0 8px; }
+  .footer__inner{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 28px;
+  }
+  .footer__brand{
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--cream);
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+  }
+  .footer__brand img{
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 2px solid var(--line-strong);
+    background: #000;
+  }
+  .footer__copy{ line-height: 1.5; }
+  .footer__copy strong{ color: var(--cream); font-weight: 600; }
   .footer__link{
-    display:inline-flex; align-items:center; gap:6px;
-    color: var(--md-primary); text-decoration:none; font-weight:600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--cyan);
+    font-weight: 600;
+    text-decoration: none;
   }
-  .footer__link:hover{ text-decoration:underline; }
-  .footer__link .material-symbols-outlined{ font-size:18px; }
-
-  /* ---------------- Reveal on scroll ---------------- */
-  .reveal{ opacity:0; transform: translateY(18px); transition: opacity var(--motion-med) var(--ease-standard), transform var(--motion-med) var(--ease-standard); }
-  .reveal.is-visible{ opacity:1; transform:none; }
-  @media (prefers-reduced-motion: reduce){
-    .reveal{ opacity:1; transform:none; transition:none; }
-  }
+  .footer__link:hover{ color: var(--yellow); }
 
   /* ---------------- Responsive ---------------- */
-  @media (max-width: 640px){
-    .steps__list{ grid-template-columns: 1fr; }
-    .card--elevated{ padding: 24px; }
-    .hero{ padding: 40px 0 32px; }
+  @media (max-width: 920px){
+    .hero__grid{
+      grid-template-columns: 1fr;
+      gap: 46px;
+    }
+    .hero__visual{ order: 1; }
+    .poster{ width: min(100%, 370px); }
+    .features__grid{ grid-template-columns: 1fr; }
+    .community__grid{ grid-template-columns: 1fr; }
+    .panel--donate{ min-height: 0; }
+  }
+  @media (max-width: 760px){
+    .site-nav{ display: none; }
+    .header-github{ margin-left: auto; }
+    .steps{
+      grid-template-columns: 1fr;
+      gap: 26px;
+      margin-top: 34px;
+    }
+    .steps::before{ display: none; }
+    .step{
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      column-gap: 16px;
+      align-items: start;
+    }
+    .step__num{ grid-row: 1 / span 2; margin-bottom: 0; }
+    .step h3{ margin-top: 4px; }
+    .step p{ max-width: none; }
+    .manifest{ grid-template-columns: 1fr; }
+    .btn--copy{ width: 100%; }
+  }
+  @media (max-width: 520px){
+    .brand__name{ font-size: 1.3rem; }
+    .header-github span{ display: none; }
+    .header-github{ width: 44px; justify-content: center; padding: 0; }
+    .hero h1{ font-size: clamp(2.45rem, 12vw, 3.1rem); }
+    .hero__actions .btn{ flex: 1 1 100%; }
+    .poster__sticker{ left: 0; }
+    .feature{ gap: 14px; }
+    .footer__inner{ flex-direction: column; align-items: flex-start; }
+  }
+
+  /* ---------------- Movimiento reducido ---------------- */
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior: auto; }
+    *, *::before, *::after{
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+    .ticker__track{
+      animation: none !important;
+      width: auto;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding-inline: 20px;
+      row-gap: 8px;
+    }
+    .ticker__track span{
+      flex-wrap: wrap;
+      justify-content: center;
+      white-space: normal;
+      padding-right: 0;
+    }
+    .ticker__track span:nth-child(2){ display: none; }
   }
 </style>
 </head>
 <body>
 
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24">
+    <path d="M12 3v12"/>
+    <path d="m8 11 4 4 4-4"/>
+    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24">
+    <rect x="9" y="9" width="11" height="11" rx="2"/>
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="m5 12.5 4.5 4.5L19 7.5"/>
+  </symbol>
+  <symbol id="i-github" viewBox="0 0 24 24">
+    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+  </symbol>
+  <symbol id="i-library" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="16" rx="2"/>
+    <path d="m10 9 5 3-5 3V9Z"/>
+  </symbol>
+  <symbol id="i-quality" viewBox="0 0 24 24">
+    <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>
+    <path d="M19 16.5 19.7 18l1.5.7-1.5.7L19 21l-.7-1.6-1.5-.7 1.5-.7.7-1.5Z"/>
+  </symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="m5.6 5.6 12.8 12.8"/>
+  </symbol>
+  <symbol id="i-devices" viewBox="0 0 24 24">
+    <rect x="2" y="4" width="14" height="10" rx="2"/>
+    <path d="M8 18h4"/>
+    <path d="M12 14v4"/>
+    <rect x="16" y="8" width="6" height="12" rx="2"/>
+    <path d="M18.5 17.5h1"/>
+  </symbol>
+  <symbol id="i-code" viewBox="0 0 24 24">
+    <path d="m16 18 6-6-6-6"/>
+    <path d="m8 6-6 6 6 6"/>
+    <path d="m14 4-4 16"/>
+  </symbol>
+  <symbol id="i-send" viewBox="0 0 24 24">
+    <path d="M22 2 11 13"/>
+    <path d="M22 2 15 22l-4-9-9-4 20-7Z"/>
+  </symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24">
+    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>
+  </symbol>
+  <symbol id="i-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7"/>
+    <path d="M10 14 21 3"/>
+    <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>
+  </symbol>
+</svg>
+
 <a href="#main" class="skip-link">Saltar al contenido principal</a>
 
-<header class="app-bar">
-  <div class="app-bar__inner">
-    <img src="https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/main/logo.png" alt="" class="app-bar__logo">
-    <span class="app-bar__title">LACartoons</span>
-    <nav class="app-bar__nav">
-      <a href="https://github.com/masilvasol/stremio-lacartoons" class="icon-link" target="_blank" rel="noopener" aria-label="Ver código en GitHub">
-        <span class="material-symbols-outlined" aria-hidden="true">code</span>
-      </a>
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="#top" aria-label="LACartoons, inicio">
+      <img class="brand__logo" src="https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/main/logo.png" alt="" width="36" height="36">
+      <span class="brand__name">LACartoons</span>
+    </a>
+    <nav class="site-nav" aria-label="Secciones">
+      <a href="#instalar">Instalar</a>
+      <a href="#caracteristicas">Características</a>
+      <a href="#comunidad">Comunidad</a>
     </nav>
+    <a class="header-github" href="https://github.com/masilvasol/stremio-lacartoons" target="_blank" rel="noopener" aria-label="Ver código en GitHub">
+      <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+      <span>GitHub</span>
+    </a>
   </div>
 </header>
 
 <main id="main">
 
-  <section class="hero">
-    <div class="container">
-      <div class="tv-frame reveal">
-        <div class="tv-frame__screen">
-          <img src="https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/main/logo.png" alt="LACartoons" class="tv-frame__logo">
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="container hero__grid">
+      <div class="hero__copy">
+        <h1 id="hero-title">La tele de los 90, ahora en Stremio.</h1>
+        <p class="hero__lead">LACartoons reúne más de 510 series animadas en español latino para ver en Stremio, sin anuncios y sin salir de la app.</p>
+        <div class="hero__actions">
+          <a class="btn btn--install" href="stremio:///addons/install?manifestUrl=https%3A%2F%2Fstremio-lacartoons-h7ha.onrender.com%2Fmanifest.json">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+            Instalar en Stremio
+          </a>
+          <button class="btn btn--ghost" type="button" data-copy-manifest>
+            <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
+            <span>Copiar enlace</span>
+          </button>
+        </div>
+        <p class="hero__hint">Stremio se abrirá para confirmar la instalación. Si no ocurre, copia el enlace y pégalo en <strong>Addons → Instalar desde URL</strong>.</p>
+        <ul class="hero__facts" aria-label="Resumen del addon">
+          <li>
+            <svg class="icon icon--yellow" aria-hidden="true"><use href="#i-library"/></svg>
+            <span><strong>510+</strong> series</span>
+          </li>
+          <li>
+            <svg class="icon icon--cyan" aria-hidden="true"><use href="#i-quality"/></svg>
+            <span>Hasta <strong>1080p</strong></span>
+          </li>
+          <li>
+            <svg class="icon icon--magenta" aria-hidden="true"><use href="#i-ban"/></svg>
+            <span><strong>Sin anuncios</strong></span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="hero__visual">
+        <div class="poster">
+          <div class="poster__back poster__back--cyan" aria-hidden="true"></div>
+          <div class="poster__back poster__back--magenta" aria-hidden="true"></div>
+          <figure class="poster__frame">
+            <img src="https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/main/logo.png" alt="LACartoons: caricaturas animadas de los 90 para Stremio" width="1254" height="1254" fetchpriority="high">
+          </figure>
+          <span class="poster__sticker">En español latino</span>
         </div>
       </div>
-
-      <h1 class="hero__title reveal">LACartoons</h1>
-      <p class="hero__subtitle reveal">Tus caricaturas clásicas en Español Latino, directo en Stremio.</p>
-
-      <ul class="chip-row reveal">
-        <li class="chip"><span class="material-symbols-outlined" aria-hidden="true">video_library</span>510+ series</li>
-        <li class="chip"><span class="material-symbols-outlined" aria-hidden="true">hd</span>720p / 1080p</li>
-        <li class="chip"><span class="material-symbols-outlined" aria-hidden="true">ad_off</span>Sin anuncios</li>
-        <li class="chip"><span class="material-symbols-outlined" aria-hidden="true">code</span>Open source</li>
-      </ul>
-
-      <div class="hero__actions reveal">
-        <a href="https://stremio-lacartoons-h7ha.onrender.com/manifest.json"
-           class="btn btn--secondary-color"
-           onclick="window.location.href='stremio:///addons/install?manifestUrl=https://stremio-lacartoons-h7ha.onrender.com/manifest.json'">
-          <span class="material-symbols-outlined" aria-hidden="true">download</span>
-          Instalar en Stremio
-        </a>
-        <a href="#donate" class="btn btn--outlined">
-          <span class="material-symbols-outlined" aria-hidden="true">volunteer_activism</span>
-          Apoyar el proyecto
-        </a>
-      </div>
-      <p class="hero__hint reveal">Al pulsar, Stremio se abre automáticamente para confirmar la instalación.</p>
     </div>
   </section>
 
-  <section class="steps" aria-labelledby="steps-title">
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker__track">
+      <span>Coraje, el perro cobarde <b>★</b> Hey Arnold! <b>★</b> La vaca y el pollito <b>★</b> Las sombrías aventuras de Billy y Mandy <b>★</b> Spider-Man: La serie animada <b>★</b></span>
+      <span>Coraje, el perro cobarde <b>★</b> Hey Arnold! <b>★</b> La vaca y el pollito <b>★</b> Las sombrías aventuras de Billy y Mandy <b>★</b> Spider-Man: La serie animada <b>★</b></span>
+    </div>
+  </div>
+
+  <section class="install" id="instalar" aria-labelledby="install-title">
     <div class="container">
-      <p class="eyebrow reveal">Cómo instalar</p>
-      <h2 id="steps-title" class="reveal">Tres pasos y listo</h2>
-      <ol class="steps__list">
-        <li class="reveal">
-          <span class="steps__num">1</span>
-          <div><h3>Toca instalar</h3><p>Pulsa el botón desde el dispositivo donde uses Stremio.</p></div>
+      <h2 id="install-title">Instalar toma menos de un minuto</h2>
+      <p class="section-lead">No hace falta crear una cuenta ni instalar nada más. Solo necesitas Stremio en el dispositivo donde quieras ver tus caricaturas.</p>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="step__num" aria-hidden="true">1</span>
+          <h3>Pulsa instalar</h3>
+          <p>Usa el botón verde desde el móvil, la tablet o la computadora donde tengas Stremio.</p>
         </li>
-        <li class="reveal">
-          <span class="steps__num">2</span>
-          <div><h3>Confirma en Stremio</h3><p>La app se abre sola y pide confirmar la instalación del addon.</p></div>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">2</span>
+          <h3>Confirma en Stremio</h3>
+          <p>La app se abrirá y te pedirá confirmar la instalación del addon.</p>
         </li>
-        <li class="reveal">
-          <span class="steps__num">3</span>
-          <div><h3>Disfruta</h3><p>Busca tus caricaturas favoritas dentro del catálogo de Stremio.</p></div>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">3</span>
+          <h3>Elige una caricatura</h3>
+          <p>Entra al catálogo del addon, busca tu serie favorita y dale play.</p>
         </li>
       </ol>
+
+      <div class="manifest">
+        <div>
+          <p class="manifest__label" id="manifest-label">Enlace del addon para instalar manualmente</p>
+          <code class="manifest__url" id="manifest-url">https://stremio-lacartoons-h7ha.onrender.com/manifest.json</code>
+        </div>
+        <button class="btn btn--copy" type="button" data-copy-manifest aria-describedby="manifest-label">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
+          <span>Copiar enlace</span>
+        </button>
+      </div>
+      <p class="install__note">La instancia pública funciona en el plan gratuito de Render. Si lleva un rato inactiva, la primera instalación puede tardar unos segundos en responder.</p>
     </div>
   </section>
 
-  <section class="features" aria-labelledby="features-title">
+  <section class="features" id="caracteristicas" aria-labelledby="features-title">
     <div class="container">
-      <p class="eyebrow reveal">Características</p>
-      <h2 id="features-title" class="reveal">Todo lo que incluye el addon</h2>
-      <div class="card-grid">
-        <article class="card reveal">
-          <span class="card__icon material-symbols-outlined" aria-hidden="true">video_library</span>
-          <h3>510+ series</h3>
-          <p>Catálogo completo de clásicos animados en español latino.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card__icon material-symbols-outlined" aria-hidden="true">hd</span>
-          <h3>Alta calidad</h3>
-          <p>Streaming optimizado en 720p y 1080p, sin cortes.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card__icon material-symbols-outlined" aria-hidden="true">ad_off</span>
-          <h3>Sin anuncios</h3>
-          <p>Una experiencia limpia, rápida y sin interrupciones.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card__icon material-symbols-outlined" aria-hidden="true">devices</span>
-          <h3>Multiplataforma</h3>
-          <p>Funciona en PC, Android, Apple TV y más dispositivos.</p>
-        </article>
-        <article class="card reveal">
-          <span class="card__icon material-symbols-outlined" aria-hidden="true">code</span>
-          <h3>Código abierto</h3>
-          <p>Gratuito y mantenido en público, para siempre.</p>
-        </article>
+      <h2 id="features-title">Una videoteca para maratonear</h2>
+      <p class="section-lead">Caricaturas que ya conoces, ordenadas por serie, temporada y episodio dentro del catálogo de Stremio.</p>
+
+      <div class="features__grid">
+        <div class="stat-panel">
+          <p class="stat-panel__num">510<span>+</span></p>
+          <p class="stat-panel__label">series para descubrir</p>
+          <p class="stat-panel__copy">Clásicos de los 90 y otras joyas animadas, con audio en español latino.</p>
+        </div>
+
+        <ul class="feature-list">
+          <li class="feature">
+            <span class="feature__icon feature__icon--cyan" aria-hidden="true"><svg class="icon"><use href="#i-quality"/></svg></span>
+            <div>
+              <h3>Hasta 1080p</h3>
+              <p>Reproducción HLS optimizada para Stremio Web y de escritorio.</p>
+            </div>
+          </li>
+          <li class="feature">
+            <span class="feature__icon feature__icon--yellow" aria-hidden="true"><svg class="icon"><use href="#i-ban"/></svg></span>
+            <div>
+              <h3>Cero anuncios</h3>
+              <p>Solo la caricatura, sin cortes ni ventanas emergentes.</p>
+            </div>
+          </li>
+          <li class="feature">
+            <span class="feature__icon feature__icon--magenta" aria-hidden="true"><svg class="icon"><use href="#i-devices"/></svg></span>
+            <div>
+              <h3>En todas tus pantallas</h3>
+              <p>Funciona en PC, Android, Apple TV y cualquier dispositivo con Stremio.</p>
+            </div>
+          </li>
+          <li class="feature">
+            <span class="feature__icon feature__icon--green" aria-hidden="true"><svg class="icon"><use href="#i-code"/></svg></span>
+            <div>
+              <h3>Código abierto</h3>
+              <p>Gratis, público y mantenido por la comunidad en GitHub.</p>
+            </div>
+          </li>
+        </ul>
       </div>
     </div>
   </section>
 
-  <section class="reviews" aria-labelledby="reviews-title">
-    <div class="container container--narrow">
-      <div class="card--elevated reveal">
-        <p class="eyebrow">Comunidad</p>
-        <h2 id="reviews-title">¿Qué opinas del addon?</h2>
-        <p class="reviews__lead">Tu opinión ayuda a mejorar el proyecto. Se publica como un issue público en GitHub.</p>
+  <section class="community" id="comunidad" aria-labelledby="community-title">
+    <div class="container">
+      <h2 id="community-title">Ayuda a que siga creciendo</h2>
+      <p class="section-lead">Cuéntanos qué te pareció el addon o apoya el mantenimiento del proyecto si te resulta útil.</p>
 
-        <form action="https://github.com/masilvasol/stremio-lacartoons/issues/new" method="get" target="_blank" class="form">
-          <div class="field">
-            <textarea id="review" name="body" rows="4" placeholder=" " required></textarea>
-            <label for="review">Tu opinión</label>
-          </div>
-          <div class="field">
-            <input type="text" id="rating" name="title" placeholder=" ">
-            <label for="rating">Título — ej. "¡Me encanta! ⭐⭐⭐⭐⭐"</label>
-          </div>
-          <button type="submit" class="btn btn--filled">
-            <span class="material-symbols-outlined" aria-hidden="true">send</span>
-            Enviar opinión a GitHub
-          </button>
-        </form>
-        <p class="reviews__note">Se abrirá una ventana de GitHub para publicar tu comentario.</p>
-      </div>
-    </div>
-  </section>
+      <div class="community__grid">
+        <div class="panel panel--reviews">
+          <h3>¿Qué opinas del addon?</h3>
+          <p class="panel__lead">Tu mensaje se abrirá como un issue público en GitHub. Así podemos leerlo y tenerlo en cuenta.</p>
 
-  <section class="donate" id="donate" aria-labelledby="donate-title">
-    <div class="container container--narrow">
-      <div class="card--elevated card--donate reveal">
-        <span class="card__icon material-symbols-outlined" aria-hidden="true">volunteer_activism</span>
-        <p class="eyebrow">Apoya el proyecto</p>
-        <h2 id="donate-title">Invita un café al desarrollador</h2>
-        <p>LACartoons es gratuito y de código abierto. Si te ha sido útil, una pequeña colaboración ayuda a cubrir el hosting y el tiempo de desarrollo.</p>
+          <form class="form" action="https://github.com/masilvasol/stremio-lacartoons/issues/new" method="get" target="_blank">
+            <div class="field">
+              <label for="rating">Título de tu opinión</label>
+              <input type="text" id="rating" name="title" placeholder="Por ejemplo: ¡Me encanta! ⭐⭐⭐⭐⭐" required>
+            </div>
+            <div class="field">
+              <label for="review">Cuéntanos más</label>
+              <textarea id="review" name="body" rows="5" placeholder="¿Qué series encontraste? ¿Cómo funcionó la reproducción?" required></textarea>
+            </div>
+            <button class="btn btn--send" type="submit">
+              <svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>
+              Abrir issue en GitHub
+            </button>
+          </form>
+          <p class="panel__note">GitHub se abrirá en una pestaña nueva para que publiques tu comentario.</p>
+        </div>
 
-        <a href="https://www.paypal.com/donate/?hosted_button_id=QXQYSB6DU2RE2"
-           class="btn btn--paypal"
-           target="_blank" rel="noopener">
-          <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
-          Donar con PayPal
-        </a>
+        <aside class="panel panel--donate" aria-labelledby="donate-title">
+          <span class="donate__icon" aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span>
+          <h3 id="donate-title">Invítame un café</h3>
+          <p>LACartoons es gratuito y de código abierto. Si te sirve, una pequeña donación ayuda a mantener el proyecto vivo.</p>
+          <ul class="donate__list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Cubrir el hosting del addon</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Mantener los extractores al día</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Dedicar tiempo a nuevas mejoras</li>
+          </ul>
+          <a href="https://www.paypal.com/donate/?hosted_button_id=QXQYSB6DU2RE2" class="btn btn--paypal" target="_blank" rel="noopener">
+            <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+            Donar con PayPal
+          </a>
+        </aside>
       </div>
     </div>
   </section>
@@ -508,47 +1122,81 @@
 </main>
 
 <footer class="footer">
-  <div class="container">
-    <p>Desarrollado por <strong>Miguel Silva</strong> · v1.0.0 Estable</p>
+  <div class="container footer__inner">
+    <div class="footer__brand">
+      <img src="https://raw.githubusercontent.com/masilvasol/stremio-lacartoons/main/logo.png" alt="" width="28" height="28">
+      <span>LACartoons</span>
+    </div>
+    <p class="footer__copy">Hecho por <strong>Miguel Silva</strong>. Versión 1.0.1.</p>
     <a href="https://github.com/masilvasol/stremio-lacartoons" target="_blank" rel="noopener" class="footer__link">
-      <span class="material-symbols-outlined" aria-hidden="true">code</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
       Ver código en GitHub
     </a>
   </div>
 </footer>
 
-<script>
-  // Ripple táctil (Material Design) para botones
-  document.querySelectorAll('.btn').forEach(function(el){
-    el.addEventListener('click', function(e){
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      var rect = this.getBoundingClientRect();
-      var ripple = document.createElement('span');
-      var size = Math.max(rect.width, rect.height);
-      ripple.className = 'ripple';
-      ripple.style.width = ripple.style.height = size + 'px';
-      ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-      ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
-      this.appendChild(ripple);
-      ripple.addEventListener('animationend', function(){ ripple.remove(); });
-    });
-  });
+<p id="copy-status" class="sr-only" role="status" aria-live="polite"></p>
 
-  // Revelado progresivo al hacer scroll
-  var revealEls = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window){
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(entry){
-        if (entry.isIntersecting){
-          entry.target.classList.add('is-visible');
-          io.unobserve(entry.target);
-        }
+<script>
+  (function(){
+    var manifestUrl = 'https://stremio-lacartoons-h7ha.onrender.com/manifest.json';
+    var status = document.getElementById('copy-status');
+    var buttons = document.querySelectorAll('[data-copy-manifest]');
+
+    function fallbackCopy(text){
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      area.remove();
+      return ok;
+    }
+
+    function copyText(text){
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).then(function(){ return true; });
+      }
+      return Promise.resolve(fallbackCopy(text));
+    }
+
+    function setButtonState(button, copied){
+      var label = button.querySelector('span');
+      var use = button.querySelector('use');
+      if (copied) {
+        button.classList.add('is-copied');
+        if (label) label.textContent = 'Copiado';
+        if (use) use.setAttribute('href', '#i-check');
+      } else {
+        button.classList.remove('is-copied');
+        if (label) label.textContent = 'Copiar enlace';
+        if (use) use.setAttribute('href', '#i-copy');
+      }
+    }
+
+    buttons.forEach(function(button){
+      var timer = null;
+      button.addEventListener('click', function(){
+        copyText(manifestUrl).then(function(ok){
+          if (ok) {
+            setButtonState(button, true);
+            if (status) status.textContent = 'Enlace del addon copiado al portapapeles.';
+            clearTimeout(timer);
+            timer = setTimeout(function(){ setButtonState(button, false); }, 2400);
+          } else {
+            if (status) status.textContent = 'No se pudo copiar automáticamente. Selecciona el enlace del addon y cópialo manualmente.';
+            if (button.querySelector('span')) button.querySelector('span').textContent = 'No se pudo copiar';
+            clearTimeout(timer);
+            timer = setTimeout(function(){ setButtonState(button, false); }, 2400);
+          }
+        });
       });
-    }, { threshold: 0.15 });
-    revealEls.forEach(function(el){ io.observe(el); });
-  } else {
-    revealEls.forEach(function(el){ el.classList.add('is-visible'); });
-  }
+    });
+  })();
 </script>
 
 </body>
